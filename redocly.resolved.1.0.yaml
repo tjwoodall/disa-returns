@@ -85,6 +85,9 @@ paths:
 
         If either of the above conditions are satisfied, then the API returns a `403 Forbidden` response.
 
+        If you are an agent and you are not authorised to act for the client with the requested Z-reference, then the 
+        API returns a `403 Forbidden` response with the `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error code.
+
         If the request to submit the monthly report is permitted, then:
 
         - the payload is validated against the expected structure to prevent invalid or incomplete data from being 
@@ -111,12 +114,14 @@ paths:
         - name: zReference
           in: path
           description: |
-            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx'.
+            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx' or 'Zxxxxxx'.
           required: true
           style: simple
           explode: false
           schema:
-            pattern: ^[zZ][0-9]{4}$
+            minLength: 5
+            maxLength: 7
+            pattern: ^Z([0-9]{4}|[0-9]{6})$
             type: string
             example: Z1234
         - name: Accept
@@ -141,7 +146,7 @@ paths:
               items:
                 title: Investor Details
                 type: object
-                anyOf: &ref_8
+                anyOf: &ref_9
                   - title: Lifetime ISA - Subscription
                     allOf:
                       - title: Investor Details (Base)
@@ -160,24 +165,38 @@ paths:
                         properties: &ref_1
                           accountNumber:
                             type: string
-                            description: The account number of the ISA account.
+                            description: The account number of the ISA account. Letters, numbers, spaces, forward slashes, colons and hyphens only.
                             example: '12345678'
+                            minLength: 1
+                            maxLength: 20
+                            pattern: ^[A-Za-z0-9 /:-]{1,20}$
                           nino:
                             type: string
-                            description: The National Insurance number of the account holder.
+                            description: The National Insurance number of the account holder. The suffix letter is optional.
                             example: AB123456C
-                            pattern: ^((?!(BG|GB|KN|NK|NT|TN|ZZ)|(D|F|I|Q|U|V)[A-Z]|[A-Z](D|F|I|O|Q|U|V))[A-Z]{2})[0-9]{6}[A-D]?$
+                            minLength: 8
+                            maxLength: 9
+                            pattern: ^((?:[ACEHJLMOPRSWXY][A-CEGHJ-NPR-TW-Z]|B[A-CEHJ-NPR-TW-Z]|G[ACEGHJ-NPR-TW-Z]|[KT][A-CEGHJ-MPR-TW-Z]|N[A-CEGHJL-NPR-SW-Z]|Z[A-CEGHJ-NPR-TW-Y])[0-9]{6}[A-D]?)$
                           firstName:
                             type: string
-                            description: The first name of the account holder.
+                            description: The first name of the account holder. Letters, spaces, apostrophes and hyphens only.
                             example: John
+                            minLength: 1
+                            maxLength: 99
+                            pattern: ^([A-Za-z '-])+$
                           middleName:
                             type: string
-                            description: The middle name of the account holder.
+                            description: The middle name(s) of the account holder, separated by spaces where there are multiple. Letters, spaces, apostrophes and hyphens only.
+                            minLength: 1
+                            maxLength: 99
+                            pattern: ^([A-Za-z '-])+$
                           lastName:
                             type: string
-                            description: The last name of the account holder.
+                            description: The last name of the account holder. Letters, spaces, apostrophes and hyphens only.
                             example: Smith
+                            minLength: 2
+                            maxLength: 99
+                            pattern: ^([A-Za-z '-])+$
                           dateOfBirth:
                             type: string
                             format: date
@@ -187,14 +206,18 @@ paths:
                           amountTransferredIn:
                             type: number
                             format: double
-                            description: Total value transferred in.
+                            description: Total value transferred in. Must have exactly 2 decimal places.
                             example: 3000
+                            minimum: 0
+                            maximum: 99999999999999.98
                             pattern: ^\d+\.\d{2}$
                           amountTransferredOut:
                             type: number
                             format: double
-                            description: Total value transferred out.
+                            description: Total value transferred out. Must have exactly 2 decimal places.
                             example: 3000
+                            minimum: 0
+                            maximum: 99999999999999.98
                             pattern: ^\d+\.\d{2}$
                           dateOfLastSubscription:
                             type: string
@@ -205,8 +228,10 @@ paths:
                           totalCurrentYearSubscriptionsToDate:
                             type: number
                             format: double
-                            description: Total value of current-year subscriptions to the ISA account.
+                            description: Total value of current-year subscriptions to the ISA account. Must have exactly 2 decimal places.
                             example: 5000
+                            minimum: 0
+                            maximum: 99999999999999.98
                             pattern: ^\d+\.\d{2}$
                           marketValueOfAccount:
                             type: number
@@ -231,14 +256,18 @@ paths:
                           lisaQualifyingAddition:
                             type: number
                             format: double
-                            description: The amount of the current subscription that qualifies for a LISA bonus.
+                            description: The amount of the current subscription that qualifies for a LISA bonus. Must have exactly 2 decimal places.
                             example: 1000
+                            minimum: -99999999999999.98
+                            maximum: 99999999999999.98
                             pattern: ^-?\d+\.\d{2}$
                           lisaBonusClaim:
                             type: number
                             format: double
-                            description: The amount being claimed as a LISA bonus.
+                            description: The amount being claimed as a LISA bonus. Must have exactly 2 decimal places.
                             example: 1000
+                            minimum: -99999999999999.98
+                            maximum: 99999999999999.98
                             pattern: ^-?\d+\.\d{2}$
                         required:
                           - isaType
@@ -285,14 +314,18 @@ paths:
                           lisaQualifyingAddition:
                             type: number
                             format: double
-                            description: The amount of the current subscription that qualifies for a LISA bonus.
+                            description: The amount of the current subscription that qualifies for a LISA bonus. Must have exactly 2 decimal places.
                             example: 1000
+                            minimum: -99999999999999.98
+                            maximum: 99999999999999.98
                             pattern: ^-?\d+\.\d{2}$
                           lisaBonusClaim:
                             type: number
                             format: double
-                            description: The amount being claimed as a LISA bonus.
+                            description: The amount being claimed as a LISA bonus. Must have exactly 2 decimal places.
                             example: 1000
+                            minimum: -99999999999999.98
+                            maximum: 99999999999999.98
                             pattern: ^-?\d+\.\d{2}$
                         required:
                           - isaType
@@ -464,7 +497,7 @@ paths:
                         description: Message describing the details of the validation error.
                   - title: Bad Request (Field Specific)
                     type: object
-                    properties: &ref_10
+                    properties: &ref_11
                       code:
                         title: Validation Failure
                         type: string
@@ -479,7 +512,7 @@ paths:
                       errors:
                         title: Errors
                         type: array
-                        description: Array of errors outlining issues found in the format of a record. (This will outline only the first issue.)
+                        description: Array of errors outlining issues found in the format of a record. Every issue in a record is listed, up to a maximum of 200 errors per response.
                         items:
                           anyOf:
                             - title: Bad Request Item
@@ -607,6 +640,20 @@ paths:
                             message: Obligation closed
                           - code: REPORTING_WINDOW_CLOSED
                             message: Reporting window has been closed
+                  - title: Agent Client Relationship Not Found
+                    type: object
+                    properties: &ref_7
+                      code:
+                        title: Error Code Type
+                        type: string
+                        description: Code indicating the type of error.
+                        enum:
+                          - AGENT_CLIENT_RELATIONSHIP_NOT_FOUND
+                      message:
+                        title: Message
+                        type: string
+                        description: Human-readable message outlining the error.
+                        example: We are unable to authenticate your access to Z1234
         '500':
           description: Internal Server Error
           content:
@@ -640,6 +687,9 @@ paths:
 
         If either of the above conditions are satisfied, then the API returns a `403 Forbidden` response.
 
+        If you are an agent and you are not authorised to act for the client with the requested Z-reference, then the 
+        API returns a `403 Forbidden` response with the `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error code.
+
         If the submission completes successfully, the response includes a box ID for the 
         [Push-Pull Notifications Service (PPNS)](https://developer.service.hmrc.gov.uk/api-documentation/docs/api/service/push-pull-notifications-api/1.0). 
         The box ID can be used to query the PPNS API directly to retrieve the reconciliation results.
@@ -653,12 +703,14 @@ paths:
         - name: zReference
           in: path
           description: |
-            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx'.
+            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx' or 'Zxxxxxx'.
           required: true
           style: simple
           explode: false
           schema:
-            pattern: ^[zZ][0-9]{4}$
+            minLength: 5
+            maxLength: 7
+            pattern: ^Z([0-9]{4}|[0-9]{6})$
             type: string
             example: Z1234
         - name: Accept
@@ -750,6 +802,9 @@ paths:
                   - title: Forbidden (Multiple Errors)
                     type: object
                     properties: *ref_6
+                  - title: Agent Client Relationship Not Found
+                    type: object
+                    properties: *ref_7
         '422':
           description: Unprocessable Entity
           content:
@@ -801,6 +856,9 @@ paths:
 
         If the reconciliation results are not yet available or the report is not found, the API returns a `404 Not Found` 
         response.
+
+        If you are an agent and you are not authorised to act for the client with the requested Z-reference, then the 
+        API returns a `403 Forbidden` response with the `AGENT_CLIENT_RELATIONSHIP_NOT_FOUND` error code.
       operationId: getReportReconciliationResults
       tags:
         - Check report results
@@ -811,12 +869,14 @@ paths:
         - name: zReference
           in: path
           description: |
-            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx'.
+            A unique identifier assigned by HMRC to each approved ISA manager. Format: 'Zxxxx' or 'Zxxxxxx'.
           required: true
           style: simple
           explode: false
           schema:
-            pattern: ^[zZ][0-9]{4}$
+            minLength: 5
+            maxLength: 7
+            pattern: ^Z([0-9]{4}|[0-9]{6})$
             type: string
             example: Z1234
         - name: cursor
@@ -857,7 +917,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      properties: &ref_9
+                      properties: &ref_10
                         accountNumber:
                           type: string
                           description: The account number of the ISA account.
@@ -920,7 +980,7 @@ paths:
                 oneOf:
                   - title: Bad Request (Pagination Parameters)
                     type: object
-                    properties: &ref_7
+                    properties: &ref_8
                       code:
                         title: Parameter Failure Code
                         type: string
@@ -936,7 +996,7 @@ paths:
                         example: Invalid limit parameter provided
                   - title: Bad Request Parameters (Multiple Errors)
                     type: object
-                    properties: &ref_11
+                    properties: &ref_12
                       code:
                         title: Error Code Type
                         type: string
@@ -955,7 +1015,7 @@ paths:
                         items:
                           title: Bad Request (Pagination Parameters)
                           type: object
-                          properties: *ref_7
+                          properties: *ref_8
                         example:
                           - code: INVALID_Z_REFERENCE
                             message: Z reference is not formatted correctly
@@ -977,6 +1037,14 @@ paths:
                   message:
                     type: string
                     example: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                title: Agent Client Relationship Not Found
+                type: object
+                properties: *ref_7
         '404':
           description: Not Found
           content:
@@ -1028,14 +1096,14 @@ components:
     investorDetails:
       title: Investor Details
       type: object
-      anyOf: *ref_8
+      anyOf: *ref_9
     returnResult:
       type: object
-      properties: *ref_9
+      properties: *ref_10
     badSubmissionComplex:
       title: Bad Request (Field Specific)
       type: object
-      properties: *ref_10
+      properties: *ref_11
     forbiddenMultipleErrors:
       title: Forbidden (Multiple Errors)
       type: object
@@ -1043,4 +1111,4 @@ components:
     badRequestPaginationParametersMultipleErrors:
       title: Bad Request Parameters (Multiple Errors)
       type: object
-      properties: *ref_11
+      properties: *ref_12
